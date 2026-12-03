@@ -101,3 +101,23 @@ Each failure message lists the rows that broke the rule.
 
 - `python_basics/requests_basics.py`: sends a GET to `/products` and prints the status code and the `total`.
 - `src/main.py`: the functions the pytest code-along tests (`get_weather`, `add`, `divide`, `is_prime`).
+
+## Day 14 additions
+
+### Regression tests and experiments
+
+- `pytest` runs the **regression tests** in `tests/` (`pytest.ini` sets `testpaths = tests`).
+- `pytest experiments/` runs **today's experiments** in `experiments/`. They are kept separate so the regular test suite never includes them.
+
+### New files
+
+| File | What it covers |
+|---|---|
+| `tests/test_agent.py` | Regression tests for the mock support agent (`run_agent`). One test function per check, each parametrized over five requests: the right tools were called and no forbidden tool, the arguments are exactly right, every order ends with the right status, and the agent took no more steps than needed. The expected values come from the agent's rules, not from its output. |
+| `experiments/test_chatbot_rules.py` | Chatbot experiments: `rule_check(question, answer)`, my labels for all 20 answers, a parametrized test that checks `rule_check` agrees with my labels, and a pass-at-k test that asks question 1 ten times and needs at least 8 good answers. |
+| `experiments/compare_metrics.py` | Compares the rules and a `difflib` similarity score against my labels and prints a four-outcome table for each. Run it with `python experiments/compare_metrics.py`. |
+
+### Tests that fail on purpose
+
+- `pytest`: 9 tests in `tests/test_agent.py` fail because the agent has real defects. It refunds a delivered order it was asked to cancel, cancels an order it was only asked to look up, sends the refund amount as text (`'80'`), and takes extra steps. They fail alongside the 4 data-quality tests from Day 13.
+- `pytest experiments/`: 3 cases fail (q3b, q4d, q5d). These are where my rules disagree with my own labels. The pass-at-k test passes or fails at random, because the chatbot gives a good answer to question 1 only about 70% of the time.
