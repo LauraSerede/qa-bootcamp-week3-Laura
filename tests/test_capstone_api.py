@@ -122,7 +122,8 @@ def test_deleted_cart_cannot_be_retrieved():
         requests.delete(f"{API}/carts/{cart_id}", headers=HEADERS, timeout=TIMEOUT)
 
 
-# A6. Spec: GET /carts/{cartId} lists 404 (read with its standard HTTP meaning).
+# A6. Spec: GET /carts/{cartId} lists 404, ItemNotFoundResponse: "Returns when the
+# resource is not found".
 # Catches: a missing cart giving a 500 server error or an empty 200.
 def test_unknown_cart_returns_404():
     never_created = uuid.uuid4().hex[:26]  # same length as real cart ids
