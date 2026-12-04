@@ -103,7 +103,7 @@ The schema has no column for delivery charges or discounts, so the data can't te
 
 - **The rules only find the problems I thought of.** Data that is wrong but plausible passes every rule. Examples are an order attached to the wrong *existing* customer, or a positive but wrong price.
 - **It's a snapshot.** The tests check `shop.db` as it is, not the code that writes it, so they find bad data after the fact, not the bug that created it.
-- **The self-check can't plant a `NULL` quantity or email.** The schema marks those columns `NOT NULL`, so the `IS NULL` parts of rules 3 and 8 are never exercised.
+- **The self-check can't plant a `NULL` quantity or status.** The schema marks those columns `NOT NULL`, so the `IS NULL` parts of rules 3 and 8 are never exercised.
 - **Rule 11 compares timestamps as text.** It's only correct while every timestamp uses `YYYY-MM-DD HH:MM:SS`, and no rule checks that format.
 - **Rule 8 only checks a status's name, not how it changed.** There's no order history table, so an order that jumped from `pending` to `delivered`, or a cancelled order that was shipped, isn't detectable.
 - **Nothing checks that stock matches what was ordered,** because there's no stock movement data.
