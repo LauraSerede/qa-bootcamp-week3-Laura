@@ -74,7 +74,8 @@ RULES = {
 KNOWN_DEFECTS = {
     "R9_total_matches_items": (
         "Defect: order 57 has total 477.90 but its items sum to 467.90 (exactly 10.00 more); "
-        "its unit prices match the catalogue, so the stored total is wrong"
+        "its unit prices match the catalogue, so the stored total is wrong. Found by Rule 9's query, "
+        "then confirmed with read-only queries comparing every order's total to its items"
     ),
 }
 

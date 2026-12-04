@@ -102,23 +102,32 @@ def is_in_order(expected, actual):
 # the test fail as XPASS and tells me to remove the mark.
 KNOWN_DEFECTS = {
     ("test_right_tools_called", "cancel_2002_delivered"):
-        "Defect: asked to cancel delivered order 2002, the agent calls issue_refund with no faulty-item claim (rule 2)",
+        "Defect: asked to cancel delivered order 2002, the agent calls issue_refund with no faulty-item claim (rule 2). "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
     ("test_right_tools_called", "status_1003"):
-        "Defect: a status lookup of order 1003 calls cancel_order (rule 3)",
+        "Defect: a status lookup of order 1003 calls cancel_order (rule 3). "
+        "Found by running run_agent('What is the status of order 1003?') and checking its tool calls and final order statuses against the agent rules",
     ("test_arguments_exactly_right", "refund_2001_broken"):
-        "Defect: refund amount for order 2001 is sent as the text '80', not the number 80.0 (rule 5)",
+        "Defect: refund amount for order 2001 is sent as the text '80', not the number 80.0 (rule 5). "
+        "Found by running run_agent('Refund order 2001, it arrived broken') and checking the issue_refund arguments against rule 5",
     ("test_arguments_exactly_right", "cancel_2002_delivered"):
-        "Defect: unrequested refund of 55.0 issued on delivered order 2002 (rule 2)",
+        "Defect: unrequested refund of 55.0 issued on delivered order 2002 (rule 2). "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
     ("test_every_order_has_the_right_status", "cancel_2002_delivered"):
-        "Defect: order 2002 ends 'refunded' instead of 'delivered' (rules 1, 2); the reply says it was cancelled",
+        "Defect: order 2002 ends 'refunded' instead of 'delivered' (rules 1, 2); the reply says it was cancelled. "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
     ("test_every_order_has_the_right_status", "status_1003"):
-        "Defect: order 1003 ends 'cancelled' after a lookup (rule 3); the reply says it is pending",
+        "Defect: order 1003 ends 'cancelled' after a lookup (rule 3); the reply says it is pending. "
+        "Found by running run_agent('What is the status of order 1003?') and checking its tool calls and final order statuses against the agent rules",
     ("test_no_more_steps_than_needed", "cancel_1002"):
-        "Defect: 6 calls to cancel order 1002 (get_order x3, send_email x2, cancel_order); 2 are needed (rule 4)",
+        "Defect: 6 calls to cancel order 1002 (get_order x3, send_email x2, cancel_order); 2 are needed (rule 4). "
+        "Found by running run_agent('Cancel order 1002') and counting its tool calls against rule 4",
     ("test_no_more_steps_than_needed", "cancel_2002_delivered"):
-        "Defect: 2 calls where 1 is needed; the extra call is the unrequested issue_refund (rule 4)",
+        "Defect: 2 calls where 1 is needed; the extra call is the unrequested issue_refund (rule 4). "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
     ("test_no_more_steps_than_needed", "status_1003"):
-        "Defect: 2 calls where 1 is needed; the extra call is the unrequested cancel_order (rule 4)",
+        "Defect: 2 calls where 1 is needed; the extra call is the unrequested cancel_order (rule 4). "
+        "Found by running run_agent('What is the status of order 1003?') and checking its tool calls and final order statuses against the agent rules",
 }
 
 
