@@ -147,7 +147,7 @@ I used Claude Code throughout the capstone. Entries marked _____ are mine to fil
 8. "write me the midday update"
    Why: _____
 9. "add rules 1, 2, 3 and 5 to the self-check"
-   Why: while writing this log I noticed my design notes promised a guard for rule 1 that the tests didn't have.
+   Why: while drafting this log, the AI pointed out that my design notes promised a guard for rule 1 that the tests didn't have, and I wanted the tests to match the design.
 10. "update the AI log with that"
     Why: _____
 
@@ -158,7 +158,7 @@ Testing my own SQL. It suggested running each rule's query against a small in-me
 ### What the AI got wrong or missed
 
 - **A wrong example.** Its first floating-point example (3 × 6.25 + 2 × 4.25) was wrong: those numbers are exact in binary, so there's no rounding error. It noticed when it checked in Python, and replaced it with 18.99 + 13.25 = 32.239999999999995.
-- **A guard it designed but didn't build. _Now fixed._** The design notes said the self-check would guard against the `= NULL` mistake in rule 1. But the first version of the self-check only covered rules 4 and 6–12. Rules 1, 2, 3 and 5 live in the Day 13 file and weren't self-checked, so the guard described for rule 1 didn't exist. The AI hadn't flagged it; I found it while writing this log.
+- **A guard it designed but didn't build. _Now fixed._** The design notes said the self-check would guard against the `= NULL` mistake in rule 1. But the first version of the self-check only covered rules 4 and 6–12. Rules 1, 2, 3 and 5 live in the Day 13 file and weren't self-checked, so the guard described for rule 1 didn't exist. The AI didn't notice when it wrote the tests. It only spotted the gap later, while drafting this log.
   - **Fix:** the Day 13 queries are now constants in `test_shop_data.py`, and the self-check imports them, so it tests the exact SQL that runs against `shop.db`, not a copy. Each rule got a planted bad row: an order with a missing customer, a duplicate email, a quantity of 0, and an order with no items.
   - **How I checked it:** I temporarily changed rule 1 to `WHERE c.id = NULL`. The self-check failed ("should find the planted row, found []"), and the strict xfail on rule 1 failed too, because the broken query stopped finding the bad orders. I then restored the file. The full suite is `71 passed, 14 xfailed` locally and in CI (commit `4301bae`).
   - **Lesson:** check that every guard in the design notes really exists in the code, not just that the tests pass.
