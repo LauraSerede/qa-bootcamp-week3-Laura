@@ -13,7 +13,7 @@ There were no unexpected failures and no unexpected passes. The full output is i
 
 Every known defect is marked `xfail(strict=True)` with a reason that names the defect. Because the marks are strict, if a defect is ever fixed the test reports `XPASS(strict)` and fails, so the mark can't outlive the defect without anyone noticing.
 
-**CI run:** _link to the GitHub Actions run for `week3-day15`_. The workflow is [.github/workflows/tests.yml](../.github/workflows/tests.yml). It runs on every push and pull request, and uploads `test-results.xml` as an artifact.
+**CI run:** [GitHub Actions run 47305403882](https://github.com/LauraSerede/qa-bootcamp-week3-Laura/actions/runs/47305403882) on commit `e69c1cf`. Every step passed, including "Run tests". The workflow is [.github/workflows/tests.yml](../.github/workflows/tests.yml). It runs on every push and pull request, and uploads `test-results.xml` as an artifact.
 
 ## What was built
 
