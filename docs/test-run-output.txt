@@ -1,0 +1,31 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-8.4.2, pluggy-1.7.0 -- C:\Users\LENOVO\qa-bootcamp-week3-Laura\venv\Scripts\python.exe
+rootdir: c:\Users\LENOVO\qa-bootcamp-week3-Laura
+configfile: pytest.ini
+testpaths: tests
+collecting ... collected 85 items
+
+tests/test_agent.py::test_right_tools_called[cancel_1001] PASSED         [  1%]
+tests/test_agent.py::test_right_tools_called[cancel_1002] PASSED         [  2%]
+tests/test_agent.py::test_right_tools_called[refund_2001_broken] PASSED  [  3%]
+tests/test_agent.py::test_right_tools_called[cancel_2002_delivered] XFAIL [  4%]
+tests/test_agent.py::test_right_tools_called[status_1003] XFAIL (Def...) [  5%]
+tests/test_agent.py::test_arguments_exactly_right[cancel_1001] PASSED    [  7%]
+tests/test_agent.py::test_arguments_exactly_right[cancel_1002] PASSED    [  8%]
+tests/test_agent.py::test_arguments_exactly_right[refund_2001_broken] XFAIL [  9%]
+tests/test_agent.py::test_arguments_exactly_right[cancel_2002_delivered] XFAIL [ 10%]
+tests/test_agent.py::test_arguments_exactly_right[status_1003] PASSED    [ 11%]
+tests/test_agent.py::test_every_order_has_the_right_status[cancel_1001] PASSED [ 12%]
+tests/test_agent.py::test_every_order_has_the_right_status[cancel_1002] PASSED [ 14%]
+tests/test_agent.py::test_every_order_has_the_right_status[refund_2001_broken] PASSED [ 15%]
+tests/test_agent.py::test_every_order_has_the_right_status[cancel_2002_delivered] XFAIL [ 16%]
+tests/test_agent.py::test_every_order_has_the_right_status[status_1003] XFAIL [ 17%]
+tests/test_agent.py::test_no_more_steps_than_needed[cancel_1001] PASSED  [ 18%]
+tests/test_agent.py::test_no_more_steps_than_needed[cancel_1002] XFAIL   [ 20%]
+tests/test_agent.py::test_no_more_steps_than_needed[refund_2001_broken] PASSED [ 21%]
+tests/test_agent.py::test_no_more_steps_than_needed[cancel_2002_delivered] XFAIL [ 22%]
+tests/test_agent.py::test_no_more_steps_than_needed[status_1003] XFAIL   [ 23%]
+tests/test_api.py::test_get_products_returns_200_and_a_total PASSED      [ 24%]
+tests/test_api.py::test_first_product_has_a_name_and_a_price PASSED      [ 25%]
+tests/test_capstone_api.py::test_added_item_has_the_quantity_sent PASSED [ 27%]
+tests/test_capstone_api.py::test_invalid_add_item_payload_is_rejected[missing_product_id] PASSED [ 28%]

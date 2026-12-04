@@ -44,18 +44,58 @@ Install the packages:
 pip install -r requirements.txt
 ```
 
-## Run the tests
+## Running the tests
+
+Activate the venv first, then run:
 
 ```bash
-pytest
+pytest -rx
 ```
 
-You should see `1 passed`. Because `pytest.ini` puts `src` on the path, your tests can import the code directly:
+Expected result: **`71 passed, 14 xfailed`**, and no failures. `-rx` lists every expected failure with its reason. Use `pytest -v -rx` to see each test by name. To run one file, give its path, for example `pytest tests/test_capstone_api.py -v`.
 
-```python
-from chatbot import ask, all_answers
-from agent import run_agent
-```
+- `pytest` runs everything in `tests/` (`pytest.ini` sets `testpaths = tests`). Experiments live in `experiments/` and only run with `pytest experiments/`.
+- The API tests call the live demo API at `https://api.practicesoftwaretesting.com`, so they need an internet connection.
+- CI runs the same suite on every push and pull request ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
+- `pytest.ini` puts `src` on the path, so tests import the code directly (`from chatbot import ask`, `from agent import run_agent`).
+
+### What each test file covers
+
+| File | What it covers |
+|---|---|
+| `tests/test_setup.py` | Checks the environment is ready. |
+| `tests/test_pytest_basics.py` | Code-along from the pytest tutorial: assertions, `pytest.raises` and a parametrized test, on the small functions in `src/main.py`. |
+| `tests/test_profile_validator.py` | `is_notified` with four parametrized cases: notifications on, no settings, empty settings, notifications off. |
+| `tests/test_api.py` | `GET /products` returns 200 with a `total` above 0, and the first product has a name and a price. |
+| `tests/test_cart.py` | Adding a product to a cart works, and a missing quantity is rejected with 422. |
+| `tests/test_shop_data.py` | Data-quality rules 1, 2, 3 and 5 on `data/shop.db` (read-only). |
+| `tests/test_agent.py` | The mock support agent (`run_agent`), checked against its five rules over five requests: right tools, exact arguments, final order statuses, and no extra steps. |
+| `tests/test_capstone_api.py` | Capstone Area A. The cart API against its OpenAPI spec: the quantity is stored, invalid payloads get 422 (parametrized), an update replaces the quantity, a removed product is gone, a deleted cart returns 404, an unknown cart returns 404. Each test makes its own cart and deletes it. |
+| `tests/test_capstone_db.py` | Capstone Area B. My rules 4 and 6–12 on `shop.db` (read-only, parametrized), plus a self-check that the SQL for all 12 rules accepts clean data and finds a planted bad row, on an in-memory database. |
+| `tests/conftest.py` | Shared fixtures. `cart` creates a cart and deletes it afterwards, even if the test fails. `db` opens `shop.db` read-only. `product_id` and `in_stock_product_id` look up real products. |
+
+### Tests that are expected to fail, and why
+
+These 14 tests are correct, but they fail because the thing they test has a known defect. Each one is marked `@pytest.mark.xfail(strict=True, reason=...)`. The reason says what's wrong and how I found it, and `pytest -rx` prints it.
+
+| Test | Known defect |
+|---|---|
+| `test_shop_data::test_every_order_has_a_customer` | Orders 1, 24 and 48 point to customers 9003, 9002 and 9001, which don't exist |
+| `test_shop_data::test_no_two_customers_share_an_email` | Two emails are each shared by two customers (10 and 29, 6 and 22) |
+| `test_shop_data::test_every_order_item_has_a_quantity_of_at_least_1` | Order items 77 and 135 have quantity 0, and items 110 and 130 have -2 and -1 |
+| `test_shop_data::test_every_order_has_at_least_one_item` | Orders 11 and 36 have no items |
+| `test_capstone_db::test_shop_db_follows_rule[R9_total_matches_items]` | Order 57's total is 477.90, but its items add up to 467.90 |
+| `test_agent::test_right_tools_called[cancel_2002_delivered]` | Asked to cancel delivered order 2002, the agent refunds it instead |
+| `test_agent::test_right_tools_called[status_1003]` | A status lookup of order 1003 cancels it |
+| `test_agent::test_arguments_exactly_right[refund_2001_broken]` | The refund amount is sent as the text `'80'`, not the number 80.0 |
+| `test_agent::test_arguments_exactly_right[cancel_2002_delivered]` | An unrequested refund of 55.0 on order 2002 |
+| `test_agent::test_every_order_has_the_right_status[cancel_2002_delivered]` | Order 2002 ends up `refunded`, but the reply says it was cancelled |
+| `test_agent::test_every_order_has_the_right_status[status_1003]` | Order 1003 ends up `cancelled`, but the reply says it's pending |
+| `test_agent::test_no_more_steps_than_needed[cancel_1002]` | 6 tool calls to cancel order 1002, where 2 are needed |
+| `test_agent::test_no_more_steps_than_needed[cancel_2002_delivered]` | An extra step: the unrequested refund |
+| `test_agent::test_no_more_steps_than_needed[status_1003]` | An extra step: the unrequested cancel |
+
+**Why `strict=True`:** if a test marked with `strict=True` starts passing, pytest reports it as a failure (XPASS(strict)) and doesn't let it pass quietly. That's useful for a known defect, because it tells me straight away that the bug may have been fixed and I need to check it and remove the mark, so the mark can't stay on a test after the bug is gone.
 ## Day 12 additions
 
 - `sql/data-quality.sql`: five queries, one for each data-quality rule on `shop.db`, plus a stretch query that checks order totals. Each query returns the rows that break its rule, so no rows means the rule holds.
@@ -71,7 +111,7 @@ Activate the venv first, then run:
 pytest -v
 ```
 
-Expected result: `4 failed, 20 passed`. The 4 failures are in `test_shop_data.py` and are on purpose (see below). To run one file, give its path, for example `pytest tests/test_api.py -v`.
+_Out of date: see [Running the tests](#running-the-tests) for the current result._ To run one file, give its path, for example `pytest tests/test_api.py -v`.
 
 `test_api.py` and `test_cart.py` call the live API at `https://api.practicesoftwaretesting.com`, so they need an internet connection.
 
@@ -87,6 +127,8 @@ Expected result: `4 failed, 20 passed`. The 4 failures are in `test_shop_data.py
 | `tests/conftest.py` | Shared fixtures. `cart` creates a cart and deletes it afterwards, even if the test fails. `product_id` gets a real product id. `db` opens `shop.db` read-only and closes it afterwards. |
 
 ### Tests that fail on purpose
+
+_These are now marked as expected failures: see [Tests that are expected to fail, and why](#tests-that-are-expected-to-fail-and-why)._
 
 All four tests in `test_shop_data.py` fail because `shop.db` contains data that breaks the rules. The tests are doing their job by exposing it:
 
@@ -119,5 +161,27 @@ Each failure message lists the rows that broke the rule.
 
 ### Tests that fail on purpose
 
+_The 9 agent failures are now marked as expected failures: see [Tests that are expected to fail, and why](#tests-that-are-expected-to-fail-and-why)._
+
 - `pytest`: 9 tests in `tests/test_agent.py` fail because the agent has real defects. It refunds a delivered order it was asked to cancel, cancels an order it was only asked to look up, sends the refund amount as text (`'80'`), and takes extra steps. They fail alongside the 4 data-quality tests from Day 13.
 - `pytest experiments/`: 3 cases fail (q3b, q4d, q5d). These are where my rules disagree with my own labels. The pass-at-k test passes or fails at random, because the chatbot gives a good answer to question 1 only about 70% of the time.
+
+## Day 15: Week 3 capstone
+
+Areas tested: **A. Toolshop API** and **B. Shop database**.
+
+| Document | What's in it |
+|---|---|
+| [docs/capstone-design-notes.md](docs/capstone-design-notes.md) | Area choices with reasons, and the test design notes (written before the tests) |
+| [docs/capstone-report.md](docs/capstone-report.md) | Results, failure table, diagnosis of order 57, limitations, CI link and AI log |
+| [docs/test-run-output.txt](docs/test-run-output.txt) | Full `pytest -v -rxX` output |
+
+How to run the suite, the expected result and the expected-failure list are in [Running the tests](#running-the-tests) at the top.
+
+### New files
+
+| File | What it covers |
+|---|---|
+| `tests/test_capstone_api.py` | Cart API against its OpenAPI spec: the quantity is stored, invalid payloads get 422 (parametrized), an update replaces the quantity, removing a product works, a deleted cart returns 404, an unknown cart returns 404. Each test makes its own cart and deletes it. |
+| `tests/test_capstone_db.py` | Rules 4 and 6–12 on `shop.db`, opened read-only (parametrized), plus a self-check, on an in-memory database, that the SQL for all 12 rules accepts clean data and finds a planted violation. The Day 13 queries are imported from `test_shop_data.py`, so the self-check tests the exact SQL that runs. |
+| `tests/conftest.py` | New `in_stock_product_id` fixture: an in-stock, non-rental product looked up at run time. |

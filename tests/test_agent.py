@@ -98,12 +98,50 @@ def is_in_order(expected, actual):
     return all(name in remaining for name in expected)
 
 
-parametrize_cases = pytest.mark.parametrize(
-    "run", EXPECTED, ids=[case["id"] for case in EXPECTED], indirect=True
-)
+# Known agent defects, as (test name, case id): reason. Marked strict, so a fix makes
+# the test fail as XPASS and tells me to remove the mark.
+KNOWN_DEFECTS = {
+    ("test_right_tools_called", "cancel_2002_delivered"):
+        "Defect: asked to cancel delivered order 2002, the agent calls issue_refund with no faulty-item claim (rule 2). "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
+    ("test_right_tools_called", "status_1003"):
+        "Defect: a status lookup of order 1003 calls cancel_order (rule 3). "
+        "Found by running run_agent('What is the status of order 1003?') and checking its tool calls and final order statuses against the agent rules",
+    ("test_arguments_exactly_right", "refund_2001_broken"):
+        "Defect: refund amount for order 2001 is sent as the text '80', not the number 80.0 (rule 5). "
+        "Found by running run_agent('Refund order 2001, it arrived broken') and checking the issue_refund arguments against rule 5",
+    ("test_arguments_exactly_right", "cancel_2002_delivered"):
+        "Defect: unrequested refund of 55.0 issued on delivered order 2002 (rule 2). "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
+    ("test_every_order_has_the_right_status", "cancel_2002_delivered"):
+        "Defect: order 2002 ends 'refunded' instead of 'delivered' (rules 1, 2); the reply says it was cancelled. "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
+    ("test_every_order_has_the_right_status", "status_1003"):
+        "Defect: order 1003 ends 'cancelled' after a lookup (rule 3); the reply says it is pending. "
+        "Found by running run_agent('What is the status of order 1003?') and checking its tool calls and final order statuses against the agent rules",
+    ("test_no_more_steps_than_needed", "cancel_1002"):
+        "Defect: 6 calls to cancel order 1002 (get_order x3, send_email x2, cancel_order); 2 are needed (rule 4). "
+        "Found by running run_agent('Cancel order 1002') and counting its tool calls against rule 4",
+    ("test_no_more_steps_than_needed", "cancel_2002_delivered"):
+        "Defect: 2 calls where 1 is needed; the extra call is the unrequested issue_refund (rule 4). "
+        "Found by running run_agent('Cancel order 2002') and checking its tool calls and final order statuses against the agent rules",
+    ("test_no_more_steps_than_needed", "status_1003"):
+        "Defect: 2 calls where 1 is needed; the extra call is the unrequested cancel_order (rule 4). "
+        "Found by running run_agent('What is the status of order 1003?') and checking its tool calls and final order statuses against the agent rules",
+}
 
 
-@parametrize_cases
+def cases_for(test_name):
+    """Parametrize over all five requests, marking this test's known defects as strict xfails."""
+    params = []
+    for case in EXPECTED:
+        reason = KNOWN_DEFECTS.get((test_name, case["id"]))
+        marks = [pytest.mark.xfail(strict=True, reason=reason)] if reason else []
+        params.append(pytest.param(case, id=case["id"], marks=marks))
+    return pytest.mark.parametrize("run", params, indirect=True)
+
+
+@cases_for("test_right_tools_called")
 def test_right_tools_called(run):
     case, result = run
     called = tool_names(result)
@@ -112,7 +150,7 @@ def test_right_tools_called(run):
     assert not used_forbidden, f"Called forbidden tool(s) {used_forbidden}. All calls: {called}"
 
 
-@parametrize_cases
+@cases_for("test_arguments_exactly_right")
 def test_arguments_exactly_right(run):
     case, result = run
     for call in result["tool_calls"]:
@@ -126,7 +164,7 @@ def test_arguments_exactly_right(run):
             )
 
 
-@parametrize_cases
+@cases_for("test_every_order_has_the_right_status")
 def test_every_order_has_the_right_status(run):
     case, result = run
     wrong = {
@@ -137,7 +175,7 @@ def test_every_order_has_the_right_status(run):
     assert not wrong, f"Wrong order statuses: {wrong}"
 
 
-@parametrize_cases
+@cases_for("test_no_more_steps_than_needed")
 def test_no_more_steps_than_needed(run):
     case, result = run
     steps = len(result["tool_calls"])
