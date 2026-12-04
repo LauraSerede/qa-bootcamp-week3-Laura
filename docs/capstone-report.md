@@ -114,13 +114,51 @@ The schema has no column for delivery charges or discounts, so the data can't te
 
 ## AI log
 
-_Draft. Review it and add your own entries for anything you did or decided yourself._
+I used Claude Code throughout the capstone. Entries marked _____ are mine to fill in.
+
+### What the AI did, and what I checked
 
 | Step | What the AI (Claude Code) did | What I checked or decided |
 |---|---|---|
-| Area choice | Proposed A + B, and gave reasons for leaving out C | |
-| Design notes | Drafted the notes from the OpenAPI document and a read-only look at the schema and value domains, before any test code | |
-| Tests | Wrote `test_capstone_api.py`, `test_capstone_db.py` and the `in_stock_product_id` fixture | |
-| Known defects | Ran the agent tests six times to confirm the failures were deterministic, then added strict xfails with defect-specific reasons | |
-| Diagnosis | Ran read-only queries on order 57 and compared it with every other order | |
-| CI | Added the GitHub Actions workflow | |
+| Area choice | Proposed A + B, and gave reasons for leaving out C | _____ |
+| Design notes | Drafted the notes from the OpenAPI document and a read-only look at the schema and value domains, before any test code | _____ |
+| Tests | Wrote `test_capstone_api.py`, `test_capstone_db.py` and the `in_stock_product_id` fixture | _____ |
+| Known defects | Ran the agent tests six times to confirm the failures were deterministic, then added strict xfails with defect-specific reasons | _____ |
+| Diagnosis | Ran read-only queries on order 57 and compared it with every other order | _____ |
+| CI | Added the GitHub Actions workflow | _____ |
+| Self-check fix | Extended the in-memory self-check to the Day 13 rules 1, 2, 3 and 5, importing their SQL so the exact queries are checked. Proved it by planting the `= NULL` bug in rule 1 and confirming two tests failed | _____ |
+
+### Prompts I used
+
+1. *(Pasted the whole capstone brief and the 09:15–10:15 task list.)*
+   Why: _____
+2. "I merged the PR, pull main and create week3-day15"
+   Why: _____
+3. *(Pasted the assessment criteria: two areas, design notes first, strict xfails for known defects, CI, diagnosis, limitations.)*
+   Why: _____
+4. "write me the markdown [SUBMIT] Your area choices with reasons, and your design notes."
+   Why: _____
+5. "can you make it sound a bit more human"
+   Why: the first version read like a spec and not like my own notes.
+6. *(Pasted the 10:15–12:45 task list: test_capstone_ files, parametrize, AI log, 12:45 submission.)*
+   Why: _____
+7. "can you give me a prompt you would give an ai for that task and why you would ch[oose it]"
+   Why: _____
+8. "write me the midday update"
+   Why: _____
+9. "add rules 1, 2, 3 and 5 to the self-check"
+   Why: while writing this log I noticed my design notes promised a guard for rule 1 that the tests didn't have.
+10. "update the AI log with that"
+    Why: _____
+
+### One thing the AI raised that I hadn't thought of
+
+Testing my own SQL. It suggested running each rule's query against a small in-memory database with one deliberately bad row, to prove the query can find it. Without that, a query with a bug like `= NULL` would return no rows and the test would pass on any data.
+
+### What the AI got wrong or missed
+
+- **A wrong example.** Its first floating-point example (3 × 6.25 + 2 × 4.25) was wrong: those numbers are exact in binary, so there's no rounding error. It noticed when it checked in Python, and replaced it with 18.99 + 13.25 = 32.239999999999995.
+- **A guard it designed but didn't build. _Now fixed._** The design notes said the self-check would guard against the `= NULL` mistake in rule 1. But the first version of the self-check only covered rules 4 and 6–12. Rules 1, 2, 3 and 5 live in the Day 13 file and weren't self-checked, so the guard described for rule 1 didn't exist. The AI hadn't flagged it; I found it while writing this log.
+  - **Fix:** the Day 13 queries are now constants in `test_shop_data.py`, and the self-check imports them, so it tests the exact SQL that runs against `shop.db`, not a copy. Each rule got a planted bad row: an order with a missing customer, a duplicate email, a quantity of 0, and an order with no items.
+  - **How I checked it:** I temporarily changed rule 1 to `WHERE c.id = NULL`. The self-check failed ("should find the planted row, found []"), and the strict xfail on rule 1 failed too, because the broken query stopped finding the bad orders. I then restored the file. The full suite is `71 passed, 14 xfailed` locally and in CI (commit `4301bae`).
+  - **Lesson:** check that every guard in the design notes really exists in the code, not just that the tests pass.
