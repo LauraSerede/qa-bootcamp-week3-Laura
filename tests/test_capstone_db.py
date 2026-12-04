@@ -2,7 +2,8 @@
 
 Source for every expected result: the rules I wrote in docs/capstone-design-notes.md,
 before writing these tests. Each query returns the rows that break its rule, so the
-expected result is always no rows. Rules 1, 2, 3 and 5 are in test_shop_data.py.
+expected result is always no rows. Rules 1, 2, 3 and 5 are in test_shop_data.py
+(their queries are self-checked here too).
 
 shop.db is only ever opened read-only (the `db` fixture). The self-check tests use a
 separate in-memory database, so they never touch shop.db.
@@ -10,6 +11,8 @@ separate in-memory database, so they never touch shop.db.
 import sqlite3
 
 import pytest
+
+from test_shop_data import RULE_1_SQL, RULE_2_SQL, RULE_3_SQL, RULE_5_SQL
 
 RULES = {
     "R4_no_negative_stock": (
@@ -93,7 +96,17 @@ def test_shop_db_follows_rule(db, description, sql):
 
 # --- Self-check: can each query actually find a violation? -------------------------
 # Guards against a query that can never return a row (for example "= NULL" in place
-# of "IS NULL"), which would make the shop.db test above pass on any data.
+# of "IS NULL"), which would make its shop.db test pass on any data. Covers all twelve
+# rules: the Day 13 queries are imported from test_shop_data.py, so these are the exact
+# queries that run against shop.db, not copies.
+
+SELF_CHECKED = {
+    "R1_order_customer_exists": RULE_1_SQL,
+    "R2_email_unique": RULE_2_SQL,
+    "R3_quantity_at_least_1": RULE_3_SQL,
+    "R5_order_has_items": RULE_5_SQL,
+    **{rule_id: sql for rule_id, (description, sql) in RULES.items()},
+}
 
 CLEAN_DATA = [
     "INSERT INTO customers VALUES (1, 'Ana', 'ana@example.com', 'Kenya', '2025-01-01 10:00:00')",
@@ -108,6 +121,10 @@ CLEAN_DATA = [
 
 # One planted violation per rule. Each must make its rule's query return exactly one row.
 PLANTED = {
+    "R1_order_customer_exists": "INSERT INTO orders VALUES (2, 99, 'pending', '2025-03-02 10:00:00', 18.99)",
+    "R2_email_unique": "INSERT INTO customers VALUES (3, 'Ana Copy', 'ana@example.com', 'Kenya', '2025-01-02 10:00:00')",
+    "R3_quantity_at_least_1": "UPDATE order_items SET quantity = 0 WHERE id = 2",
+    "R5_order_has_items": "INSERT INTO orders VALUES (2, 1, 'pending', '2025-03-02 10:00:00', 0.0)",
     "R4_no_negative_stock": "UPDATE products SET stock = -1 WHERE id = 2",
     "R6_item_product_exists": "INSERT INTO order_items VALUES (3, 1, 99, 1, 5.0)",
     "R7_item_order_exists": "INSERT INTO order_items VALUES (3, 99, 1, 1, 18.99)",
@@ -132,20 +149,17 @@ def clean_db(db):
     memory.close()
 
 
-@pytest.mark.parametrize("rule_id", RULES)
+@pytest.mark.parametrize("rule_id", SELF_CHECKED)
 def test_rule_accepts_clean_data(clean_db, rule_id):
-    description, sql = RULES[rule_id]
-
-    rows = clean_db.execute(sql).fetchall()
+    rows = clean_db.execute(SELF_CHECKED[rule_id]).fetchall()
 
     assert rows == [], f"{rule_id} flags data that follows the rule: {rows}"
 
 
-@pytest.mark.parametrize("rule_id", RULES)
+@pytest.mark.parametrize("rule_id", SELF_CHECKED)
 def test_rule_finds_a_planted_violation(clean_db, rule_id):
-    description, sql = RULES[rule_id]
     clean_db.execute(PLANTED[rule_id])
 
-    rows = clean_db.execute(sql).fetchall()
+    rows = clean_db.execute(SELF_CHECKED[rule_id]).fetchall()
 
     assert len(rows) == 1, f"{rule_id} should find the planted row, found {rows}"

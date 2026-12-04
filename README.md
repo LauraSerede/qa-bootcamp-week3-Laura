@@ -138,7 +138,7 @@ Areas tested: **A. Toolshop API** and **B. Shop database**.
 pytest -v -rxX
 ```
 
-Expected result: `63 passed, 14 xfailed`. This replaces the "failed" counts given for Days 13 and 14. Every known defect is now marked `xfail(strict=True)` with a reason that names it, so any unexpected failure *or* unexpected pass fails the run. `-rxX` prints each reason.
+Expected result: `71 passed, 14 xfailed`. This replaces the "failed" counts given for Days 13 and 14. Every known defect is now marked `xfail(strict=True)` with a reason that names it, so any unexpected failure *or* unexpected pass fails the run. `-rxX` prints each reason.
 
 CI runs the same command on every push and pull request ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
 
@@ -147,5 +147,5 @@ CI runs the same command on every push and pull request ([.github/workflows/test
 | File | What it covers |
 |---|---|
 | `tests/test_capstone_api.py` | Cart API against its OpenAPI spec: the quantity is stored, invalid payloads get 422 (parametrized), an update replaces the quantity, removing a product works, a deleted cart returns 404, an unknown cart returns 404. Each test makes its own cart and deletes it. |
-| `tests/test_capstone_db.py` | Rules 4 and 6–12 on `shop.db`, opened read-only (parametrized), plus a self-check that each rule's SQL accepts clean data and finds a planted violation, on an in-memory database. |
+| `tests/test_capstone_db.py` | Rules 4 and 6–12 on `shop.db`, opened read-only (parametrized), plus a self-check, on an in-memory database, that the SQL for all 12 rules accepts clean data and finds a planted violation. The Day 13 queries are imported from `test_shop_data.py`, so the self-check tests the exact SQL that runs. |
 | `tests/conftest.py` | New `in_stock_product_id` fixture: an in-stock, non-rental product looked up at run time. |

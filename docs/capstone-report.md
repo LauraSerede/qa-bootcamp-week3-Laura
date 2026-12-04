@@ -6,7 +6,7 @@ Areas tested: **A. Toolshop API** and **B. Shop database**. The area choices and
 
 ```
 pytest -v -rxX
-63 passed, 14 xfailed
+71 passed, 14 xfailed
 ```
 
 There were no unexpected failures and no unexpected passes. The full output is in [test-run-output.txt](test-run-output.txt).
@@ -20,7 +20,7 @@ Every known defect is marked `xfail(strict=True)` with a reason that names the d
 | File | Area | Tests | What they cover |
 |---|---|---|---|
 | `tests/test_capstone_api.py` | A | 9 | A1 added quantity is stored. A2 four invalid payloads are rejected with 422 (**parametrized**). A3 an update replaces the quantity. A4 a removed product is gone. A5 a deleted cart returns 404. A6 an unknown cart returns 404 |
-| `tests/test_capstone_db.py` | B | 24 | Rules 4 and 6–12 run against `shop.db` (**parametrized**, 8 cases). Each rule's query is self-checked on an in-memory database: it accepts clean data (8 cases) and finds a planted violation (8 cases) |
+| `tests/test_capstone_db.py` | B | 32 | Rules 4 and 6–12 run against `shop.db` (**parametrized**, 8 cases). All 12 rules' queries, including the Day 13 ones imported from `test_shop_data.py`, are self-checked on an in-memory database: each accepts clean data (12 cases) and finds a planted violation (12 cases) |
 | `tests/test_shop_data.py` | B | 4 | Day 13 rules 1, 2, 3 and 5, now marked as known defects |
 | `tests/test_agent.py` | (Day 14) | 20 | Day 14 agent checks, with each known defect now a strict xfail per case |
 
@@ -34,6 +34,7 @@ Every known defect is marked `xfail(strict=True)` with a reason that names the d
 **Changes from the design notes:**
 
 - Rule 12 only reports email groups that differ by case. Otherwise it would report Rule 2's exact duplicates a second time.
+- The self-check now covers all 12 rules, not just the new ones. The Day 13 queries are imported from `test_shop_data.py`, so it checks the exact SQL that runs against `shop.db`. I proved it works by temporarily changing rule 1 to `WHERE c.id = NULL`: the self-check failed ("should find the planted row, found []"), and so did the strict xfail on rule 1.
 - The self-check also runs every rule on clean data. That is the guard for the "fails when it should pass" risk: the clean data includes an order of 18.99 + 13.25 = 32.24, which is `32.239999999999995` in floats.
 
 ## Failure table
@@ -102,7 +103,7 @@ The schema has no column for delivery charges or discounts, so the data can't te
 
 - **The rules only find the problems I thought of.** Data that is wrong but plausible passes every rule. Examples are an order attached to the wrong *existing* customer, or a positive but wrong price.
 - **It's a snapshot.** The tests check `shop.db` as it is, not the code that writes it, so they find bad data after the fact, not the bug that created it.
-- **The Day 13 queries for rules 1, 2, 3 and 5 aren't covered by the in-memory self-check.** Only rules 4 and 6–12 are.
+- **The self-check can't plant a `NULL` quantity or email.** The schema marks those columns `NOT NULL`, so the `IS NULL` parts of rules 3 and 8 are never exercised.
 - **Rule 11 compares timestamps as text.** It's only correct while every timestamp uses `YYYY-MM-DD HH:MM:SS`, and no rule checks that format.
 - **Rule 8 only checks a status's name, not how it changed.** There's no order history table, so an order that jumped from `pending` to `delivered`, or a cancelled order that was shipped, isn't detectable.
 - **Nothing checks that stock matches what was ordered,** because there's no stock movement data.
