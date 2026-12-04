@@ -33,6 +33,24 @@ def cart():
 
 
 @pytest.fixture
+def in_stock_product_id():
+    # Read only. Picks a product that can be bought (in stock, not a rental),
+    # so a refused add can't be blamed on the product. No id is hard-coded,
+    # because the demo data can be reset.
+    response = requests.get(
+        f"{API}/products",
+        params={"is_rental": "false"},
+        headers={"Accept": "application/json"},
+        timeout=10,
+    )
+    assert response.status_code == 200, f"Could not list products: {response.status_code}"
+    for product in response.json()["data"]:
+        if product["in_stock"] and not product["is_rental"]:
+            return product["id"]
+    pytest.fail("No in-stock, non-rental product on the first page of GET /products")
+
+
+@pytest.fixture
 def product_id():
     # Read only, so there is nothing to clean up.
     response = requests.get(f"{API}/products", timeout=10)

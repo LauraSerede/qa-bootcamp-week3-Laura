@@ -121,3 +121,31 @@ Each failure message lists the rows that broke the rule.
 
 - `pytest`: 9 tests in `tests/test_agent.py` fail because the agent has real defects. It refunds a delivered order it was asked to cancel, cancels an order it was only asked to look up, sends the refund amount as text (`'80'`), and takes extra steps. They fail alongside the 4 data-quality tests from Day 13.
 - `pytest experiments/`: 3 cases fail (q3b, q4d, q5d). These are where my rules disagree with my own labels. The pass-at-k test passes or fails at random, because the chatbot gives a good answer to question 1 only about 70% of the time.
+
+## Day 15: Week 3 capstone
+
+Areas tested: **A. Toolshop API** and **B. Shop database**.
+
+| Document | What's in it |
+|---|---|
+| [docs/capstone-design-notes.md](docs/capstone-design-notes.md) | Area choices with reasons, and the test design notes (written before the tests) |
+| [docs/capstone-report.md](docs/capstone-report.md) | Results, failure table, diagnosis of order 57, limitations, CI link and AI log |
+| [docs/test-run-output.txt](docs/test-run-output.txt) | Full `pytest -v -rxX` output |
+
+### How to run
+
+```bash
+pytest -v -rxX
+```
+
+Expected result: `63 passed, 14 xfailed`. This replaces the "failed" counts given for Days 13 and 14. Every known defect is now marked `xfail(strict=True)` with a reason that names it, so any unexpected failure *or* unexpected pass fails the run. `-rxX` prints each reason.
+
+CI runs the same command on every push and pull request ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
+
+### New files
+
+| File | What it covers |
+|---|---|
+| `tests/test_capstone_api.py` | Cart API against its OpenAPI spec: the quantity is stored, invalid payloads get 422 (parametrized), an update replaces the quantity, removing a product works, a deleted cart returns 404, an unknown cart returns 404. Each test makes its own cart and deletes it. |
+| `tests/test_capstone_db.py` | Rules 4 and 6–12 on `shop.db`, opened read-only (parametrized), plus a self-check that each rule's SQL accepts clean data and finds a planted violation, on an in-memory database. |
+| `tests/conftest.py` | New `in_stock_product_id` fixture: an in-stock, non-rental product looked up at run time. |
