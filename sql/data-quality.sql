@@ -4,6 +4,14 @@ FROM orders o
 LEFT JOIN customers c ON c.id = o.customer_id
 WHERE c.id IS NULL;
 
+-- Rule 1 impact (why it's High): how many orders survive a normal join to customers.
+-- Returns 57 of 60, so 3 orders (1, 24 and 48) silently vanish from any report
+-- that joins orders to customers.
+SELECT COUNT(*) AS orders_in_joined_reports,
+       (SELECT COUNT(*) FROM orders) AS all_orders
+FROM orders o
+JOIN customers c ON c.id = o.customer_id;
+
 -- Rule 2: No two customers share an email address.
 SELECT email, COUNT(*) AS customers_with_email
 FROM customers

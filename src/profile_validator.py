@@ -21,6 +21,17 @@ def is_notified(user: dict[str, Any]) -> bool:
     return notifications if notifications is not None else False
 
 
+# Which scenario each sample user covers, so the output can be ticked off.
+SCENARIOS = {
+    "alice": "notifications on",
+    "bob": "no settings at all",
+    "carol": "settings without notifications",
+    "dave": "notifications off",
+    "erin": "settings is None",
+    "frank": "notifications is None",
+}
+
+
 if __name__ == "__main__":
     for user in users:
-        print(f"{user['username']}: {is_notified(user)}")
+        print(f"{user['username']} ({SCENARIOS[user['username']]}): {is_notified(user)}")

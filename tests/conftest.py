@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 import requests
 
-API = "https://api.practicesoftwaretesting.com"
+from api_settings import API
+
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "shop.db"
 
 

@@ -55,7 +55,7 @@ pytest -rx
 Expected result: **`71 passed, 14 xfailed`**, and no failures. `-rx` lists every expected failure with its reason. Use `pytest -v -rx` to see each test by name. To run one file, give its path, for example `pytest tests/test_capstone_api.py -v`.
 
 - `pytest` runs everything in `tests/` (`pytest.ini` sets `testpaths = tests`). Experiments live in `experiments/` and only run with `pytest experiments/`.
-- The API tests call the live demo API at `https://api.practicesoftwaretesting.com`, so they need an internet connection.
+- The API tests call the live demo API at `https://api.practicesoftwaretesting.com`, so they need an internet connection. The address lives in one place, `tests/api_settings.py`. To point the tests at another environment, set the `TOOLSHOP_API_URL` environment variable.
 - CI runs the same suite on every push and pull request ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
 - `pytest.ini` puts `src` on the path, so tests import the code directly (`from chatbot import ask`, `from agent import run_agent`).
 
@@ -96,6 +96,11 @@ These 14 tests are correct, but they fail because the thing they test has a know
 | `test_agent::test_no_more_steps_than_needed[status_1003]` | An extra step: the unrequested cancel |
 
 **Why `strict=True`:** if a test marked with `strict=True` starts passing, pytest reports it as a failure (XPASS(strict)) and doesn't let it pass quietly. That's useful for a known defect, because it tells me straight away that the bug may have been fixed and I need to check it and remove the mark, so the mark can't stay on a test after the bug is gone.
+
+### Open question for the API owner
+
+Without the `Accept: application/json` header, a request with a missing quantity gets `404 "Resource not found"`. With the header, it gets `422 "The quantity field is required."`. Should a missing quantity return 422 whatever the `Accept` header is? A 404 tells the caller the cart doesn't exist, which isn't true. My tests send the header, so they don't depend on the answer, but other clients might.
+
 ## Day 12 additions
 
 - `sql/data-quality.sql`: five queries, one for each data-quality rule on `shop.db`, plus a stretch query that checks order totals. Each query returns the rows that break its rule, so no rows means the rule holds.
@@ -185,3 +190,15 @@ How to run the suite, the expected result and the expected-failure list are in [
 | `tests/test_capstone_api.py` | Cart API against its OpenAPI spec: the quantity is stored, invalid payloads get 422 (parametrized), an update replaces the quantity, removing a product works, a deleted cart returns 404, an unknown cart returns 404. Each test makes its own cart and deletes it. |
 | `tests/test_capstone_db.py` | Rules 4 and 6–12 on `shop.db`, opened read-only (parametrized), plus a self-check, on an in-memory database, that the SQL for all 12 rules accepts clean data and finds a planted violation. The Day 13 queries are imported from `test_shop_data.py`, so the self-check tests the exact SQL that runs. |
 | `tests/conftest.py` | New `in_stock_product_id` fixture: an in-stock, non-rental product looked up at run time. |
+
+## Feedback changes (week3-feedback)
+
+Changes from this week's feedback that apply to this repo:
+
+| Feedback | Change |
+|---|---|
+| Wednesday: `== False` / `== True` can pass wrongly, for example if the function returned `0` | `tests/test_profile_validator.py` now asserts with `is`, so only a real `True` or `False` passes |
+| Tuesday: the validator output prints names but not which scenario each user covers | `src/profile_validator.py` prints a label per user, for example `carol (settings without notifications): False` |
+| Tuesday: the bug report says "High" with no number behind it | `sql/data-quality.sql` has a Rule 1 impact query: 57 of 60 orders survive a join to customers, so 3 vanish from joined reports |
+| Monday: use an environment setting for the API URL | The address lives in `tests/api_settings.py`, and can be overridden with `TOOLSHOP_API_URL` |
+| Wednesday: raise the missing-header behaviour with the API owner | Added as an open question in the README |

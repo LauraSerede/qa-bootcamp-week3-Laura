@@ -12,7 +12,8 @@ import uuid
 import pytest
 import requests
 
-API = "https://api.practicesoftwaretesting.com"
+from api_settings import API
+
 # Without this header the API answers validation errors with 404 instead of 422.
 HEADERS = {"Accept": "application/json"}
 TIMEOUT = 10
